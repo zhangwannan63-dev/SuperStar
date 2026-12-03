@@ -22,6 +22,15 @@ def main():
         for c in safe:
             title = c['title'].replace('|', '／').replace('\n', ' ')
             summary.write(f"|{c['number']}|{title}|{c['courseId']}|\n")
+    if os.environ.get('TASK_ACTION') == 'account_progress':
+        from account_progress import collect
+        report = collect(client, courses, os.environ['CHAOXING_USERNAME'])
+        Path('cloud-result/account_progress.json').write_text(json.dumps(report, ensure_ascii=False), encoding='utf-8')
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+            summary.write('\\n## 账号章节进度\\n')
+            for row in report['courses']:
+                summary.write(str(row.get('chapter_completed', '?')) + '/' + str(row.get('chapter_total', '?')) + ' 章节完成\\n')
+        return
     if os.environ.get('TASK_ACTION', 'query') == 'query':
         return
     from main import process_job
