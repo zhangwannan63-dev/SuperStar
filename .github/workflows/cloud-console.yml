@@ -1,0 +1,51 @@
+name: 云端课程控制台
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [query, run]
+        default: query
+      course_ids:
+        description: 按执行顺序填写课程 ID，英文逗号分隔
+        default: ''
+      mode:
+        type: choice
+        options: [video, test, both]
+        default: video
+      submit:
+        type: boolean
+        description: 正式提交章节测试（关闭则暂存）
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: cloud-course-console
+  cancel-in-progress: false
+jobs:
+  courses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt
+      - name: 查询或执行课程
+        run: python -u cloud_runner.py
+        env:
+          CHAOXING_USERNAME: ${{ secrets.CHAOXING_USERNAME }}
+          CHAOXING_PASSWORD: ${{ secrets.CHAOXING_PASSWORD }}
+          TIKU_CONFIG: ${{ secrets.TIKU_CONFIG }}
+          TASK_ACTION: ${{ inputs.action }}
+          COURSE_IDS: ${{ inputs.course_ids }}
+          TASK_MODE: ${{ inputs.mode }}
+          TASK_SUBMIT: ${{ inputs.submit }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: courses
+          path: cloud-result/courses.json
+          retention-days: 1
+
