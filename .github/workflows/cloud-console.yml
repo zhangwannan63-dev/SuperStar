@@ -4,7 +4,7 @@ on:
     inputs:
       action:
         type: choice
-        options: [query, run]
+        options: [query, account_progress, run]
         default: query
       course_ids:
         description: 按执行顺序填写课程 ID，英文逗号分隔
@@ -20,7 +20,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: cloud-course-console
+  group: cloud-course-${{ inputs.action == 'run' && 'execution' || 'queries' }}
   cancel-in-progress: false
 jobs:
   courses:
@@ -47,6 +47,6 @@ jobs:
         if: always()
         with:
           name: courses
-          path: cloud-result/courses.json
+          path: cloud-result/*.json
           retention-days: 1
 
