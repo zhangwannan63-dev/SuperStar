@@ -18,7 +18,7 @@ on:
         description: 正式提交章节测试（关闭则暂存）
         default: false
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: cloud-course-console
   cancel-in-progress: false
@@ -38,6 +38,7 @@ jobs:
           CHAOXING_USERNAME: ${{ secrets.CHAOXING_USERNAME }}
           CHAOXING_PASSWORD: ${{ secrets.CHAOXING_PASSWORD }}
           TIKU_CONFIG: ${{ secrets.TIKU_CONFIG }}
+          PROGRESS_TOKEN: ${{ github.token }}
           TASK_ACTION: ${{ inputs.action }}
           COURSE_IDS: ${{ inputs.course_ids }}
           TASK_MODE: ${{ inputs.mode }}
