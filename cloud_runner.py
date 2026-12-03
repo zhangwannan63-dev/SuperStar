@@ -48,13 +48,22 @@ def main():
     if not ids or any(i not in by_id for i in ids):
         raise ValueError('课程 ID 为空或不属于该账号，请重新查询')
     allowed = {'video'} if mode == 'video' else {'workid'} if mode == 'test' else {'video', 'workid'}
+    from cloud_progress import Progress, install_video_progress
+    progress = Progress()
+    install_video_progress(progress)
     failures = 0
+    completed = 0
+    skipped = 0
     for index, cid in enumerate(ids, 1):
         course = by_id[cid]
+        progress.update(state='running', course=course['title'], course_index=index, course_count=len(ids))
         print(f"队列 {index}/{len(ids)}：{course['title']}", flush=True)
         points = client.get_course_point(course['courseId'], course['clazzId'], course['cpi'])['points']
-        for point in points:
+        for chapter_index, point in enumerate(points, 1):
+            progress.update(chapter=point['title'], chapter_index=chapter_index, chapter_count=len(points), video_seconds=0, video_total=0)
             if point.get('has_finished'):
+                skipped += 1
+                progress.update(skipped=skipped)
                 continue
             jobs, info = client.get_job_list(course, point)
             if info.get('notOpen'):
@@ -63,13 +72,18 @@ def main():
             for job in jobs:
                 if job['type'] not in allowed:
                     continue
+                progress.update(task_type=job['type'], video_seconds=0, video_total=0)
                 print(f"执行 {point['title']} / {job['type']}", flush=True)
                 try:
                     if process_job(client, course, job, info, 1.0).is_failure():
                         failures += 1
+                    else:
+                        completed += 1
                 except Exception:
                     failures += 1
                     print('任务异常，请在平台核对该任务状态', flush=True)
+                progress.update(completed=completed, failed=failures)
+    progress.close('failed' if failures else 'completed')
     print(f'队列结束，失败 {failures} 项', flush=True)
     if failures:
         raise RuntimeError(f'{failures} 项任务失败')
